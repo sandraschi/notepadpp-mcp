@@ -137,15 +137,36 @@ The assistant calls MCP tools by name; you do not run these in PowerShell. Examp
 | `status_ops` | `help`, `system_status`, `health_check` |
 | `tab_ops` | `list`, `switch`, `close` |
 | `session_ops` | `save`, `load`, `list` |
-| `linting_ops` | `python`, `javascript`, `json`, `markdown`,  |
+| `linting_ops` | `auto`, `python`, `javascript`, `typescript`, `json`, `markdown`, `yaml`, `toml`, `ahk`, `tools` |
 | `display_ops` | `fix_invisible_text`, `fix_display_issue` |
 | `plugin_ops` | `discover`, `install`, `list`, `execute` |
 
 Also: **`suggest_notepad_plan`**, **`agentic_notepad_workflow`** (orchestration), depending on build.
 
+### Linting (`linting_ops`)
+
+One tool lints a **saved file on disk** with the best engine installed, falling back to built-in checks so it always returns something useful. `operation="auto"` picks the language from the extension; `operation="tools"` shows which engine each language would use on this machine.
+
+| Language | Preferred engine | Fallback |
+|---|---|---|
+| Python | `ruff` (PATH, else `uvx ruff`) | syntax check (`ast`) |
+| JavaScript | `biome` | `node --check` (syntax only) |
+| TypeScript | `biome` | - |
+| JSON | strict parse (line/column of the first error) | - |
+| Markdown | `markdownlint-cli2` | built-in (heading jumps, trailing spaces, unclosed fences) |
+| YAML | `yamllint` | PyYAML parse |
+| TOML | strict parse (`tomllib`) | - |
+| AutoHotkey | `ahk-lint` + structural checks | structural checks (never runs the script) |
+
+Every result has the same shape: `issues: [{line, column, code, message, severity}]`, plus `engine`, `issue_count`, `error_count` and `notes`.
+
+Install the engines you want: `uv tool install ruff yamllint`, `npm i -g @biomejs/biome markdownlint-cli2` (or `winget install BiomeJS.Biome`).
+
+**Safety:** ESLint is not used because its config (`eslint.config.js`) is code that would run from the linted file's folder; markdownlint-cli2 lints a copy in an empty temp folder for the same reason (its `.markdownlint-cli2.cjs` config is code). npm `.cmd` shims are only called with safe arguments.
+
 ### Allowed directories (file access confinement)
 
-Every path passed to `file_ops` (`open`, `save_as`, `reload_from_disk`, `find_in_files`, `diff_buffer`), `linting_ops` / the `lint_*` tools and the web bridge's `/api/file/stats` must resolve **inside an allowed directory**. Paths outside it (including `..` traversal, symlinks/junctions pointing out, UNC paths) are refused with `error_code: PATH_NOT_ALLOWED`.
+Every path passed to `file_ops` (`open`, `save_as`, `reload_from_disk`, `find_in_files`, `diff_buffer`), `linting_ops` and the web bridge's `/api/file/stats` must resolve **inside an allowed directory**. Paths outside it (including `..` traversal, symlinks/junctions pointing out, UNC paths) are refused with `error_code: PATH_NOT_ALLOWED`.
 
 - **`NOTEPADPP_MCP_ALLOWED_DIRS`**: absolute directories separated by `;`, e.g. `C:\Users\me\Documents;D:\Dev\repos`.
 - **Unset**: defaults to your `Documents` folder. **Set but empty**: all path-based file operations are refused.
@@ -177,7 +198,7 @@ Optional. Set env vars as documented in the server / `NotepadSamplingHandler`, f
 | **status_ops** | Help, system status, health |
 | **tab_ops** | List / switch / close tabs |
 | **session_ops** | Save / load / list workspace sessions |
-| **linting_ops** | Python, JS, JSON, Markdown,  (uses `ruff` / `eslint` on PATH when available) |
+| **linting_ops** | Python, JS/TS, JSON, Markdown, YAML, TOML, AutoHotkey (ruff, Biome, markdownlint-cli2, yamllint; built-in fallbacks) - see *Linting* below |
 | **display_ops** | Invisible text / display glitches |
 | **plugin_ops** | Discover / install / list / execute plugins |
 

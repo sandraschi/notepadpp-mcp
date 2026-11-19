@@ -26,14 +26,11 @@ Tauri operator    ──► native/ (spawns frozen backend exe, NSIS installer)
 | `text_ops` | insert, find, write, replace_all, goto_line, copy_selection, comment_uncomment, case, trim, line_ops, count |
 | `tab_ops` | list, switch, close |
 | `session_ops` | save, load, list (session XML persistence) |
-| `linting_ops` | python, javascript, json, markdown, ahk, tools |
+| `linting_ops` | auto, python, javascript, typescript, json, markdown, yaml, toml, ahk, tools (ruff, Biome, markdownlint-cli2, yamllint; built-in fallbacks) |
 | `display_ops` | fix_invisible_text, fix_display_issue, theme_status, set_dark_mode, set_editor_theme |
 | `plugin_ops` | discover, install (direct download+extract, DLL-verified), list, execute |
 | `status_ops` | help, system_status (editor KPIs), health_check |
 | `automation_ops` | macro_list, macro_play |
-| `lint_javascript_file` | ESLint or heuristic fallback |
-| `lint_json_file` | JSON parse + style nits |
-| `lint_markdown_file` | markdown structure checks |
 | `notepad_dashboard` | Prefab UI dashboard (status, tab, fleet) |
 | `suggest_notepad_plan` | sampling-based plan (requires LLM) |
 | `agentic_notepad_workflow` | multi-step sampling workflow with tools |

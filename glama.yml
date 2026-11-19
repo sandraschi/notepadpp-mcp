@@ -60,24 +60,9 @@ tools:
   - name: "get_status"
     description: "Get Notepad++ window status"
     parameters: []
-  - name: "get_linting_tools"
-    description: "Get available linting tools"
-    parameters: []
-  - name: "lint_python_file"
-    description: "Lint Python files with comprehensive checks"
-    parameters: ["file_path"]
-  - name: "lint_json_file"
-    description: "Validate and format JSON files"
-    parameters: ["file_path"]
-  - name: "lint_markdown_file"
-    description: "Check Markdown formatting and structure"
-    parameters: ["file_path"]
-  - name: "lint_javascript_file"
-    description: "Analyze JavaScript code quality"
-    parameters: ["file_path"]
-  - name: "linting_integration_with_notepadpp"
-    description: "Integrate linting results with Notepad++"
-    parameters: ["file_path", "linting_results"]
+  - name: "linting_ops"
+    description: "Lint a file on disk (python, javascript, typescript, json, markdown, yaml, toml, ahk, auto, tools)"
+    parameters: ["operation", "file_path", "max_issues"]
 
 # Installation and Usage
 installation:

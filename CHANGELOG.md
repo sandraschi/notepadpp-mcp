@@ -2,6 +2,31 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.0] - 2026-11-19 (linting refresh)
+
+### Changed
+- **`linting_ops` rewritten** around a new engine module (`lint_engines.py`) with one result shape
+  (`issues: [{line, column, code, message, severity}]`, `engine`, `issue_count`, `error_count`, `notes`).
+  - Python: ruff (PATH, else `uvx ruff`), fallback syntax check.
+  - JavaScript / **TypeScript (new)**: Biome; JS fallback `node --check`.
+  - Markdown: markdownlint-cli2, fallback built-in checks (heading jumps, trailing spaces, unclosed fences).
+  - **YAML (new)**: yamllint, fallback PyYAML parse. **TOML (new)**: strict `tomllib` parse.
+  - JSON: strict parse with line/column. AutoHotkey: unchanged behaviour (ahk-lint + structural).
+  - New `operation="auto"` detects the language from the file extension; `tools` now reports the
+    engine each language would actually use (it previously claimed flake8 support that did not exist).
+- `linting_ops(javascript|markdown)` previously ignored ESLint and ran only heuristics; all paths now
+  share one engine per language.
+
+### Removed
+- **`lint_javascript_file`, `lint_json_file`, `lint_markdown_file`** standalone tools. Use
+  `linting_ops(operation="javascript"|"json"|"markdown", file_path=...)`.
+- ESLint support: its config (`eslint.config.js`) executes code from the linted file's folder.
+
+### Security
+- markdownlint-cli2 lints a copy in an empty temp folder so a `.markdownlint-cli2.cjs` next to an
+  untrusted file cannot run. `.cmd`/`.bat` shims only receive arguments matching a strict
+  safe-character pattern. Every linter call has a timeout and a 5 MB file-size cap.
+
 ## [0.2.2] - 2026-11-19 (security)
 
 ### Security

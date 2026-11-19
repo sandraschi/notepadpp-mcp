@@ -261,7 +261,7 @@ When plugin operations fail:
 3. List sessions: `session_ops("list")`
 
 ### LINTING_OPS TOOL
-**Operations**: python, javascript, json, markdown, tools
+**Operations**: auto, python, javascript, typescript, json, markdown, yaml, toml, ahk, tools
 
 **Usage Guidelines**:
 - File paths are required for all linting operations
@@ -273,7 +273,8 @@ When plugin operations fail:
 2. JavaScript linting: `linting_ops("javascript", file_path="app.js")`
 3. JSON validation: `linting_ops("json", file_path="config.json")`
 4. Markdown check: `linting_ops("markdown", file_path="README.md")`
-5. Available tools: `linting_ops("tools")`
+5. Detect from extension: `linting_ops("auto", file_path="config.yaml")`
+6. Available engines: `linting_ops("tools")`
 
 ### DISPLAY_OPS TOOL
 **Operations**: fix_invisible_text, fix_display_issue
@@ -400,9 +401,9 @@ This system provides a complete automation framework for Notepad++ operations, w
 
 ### LINTING_OPS CONTRACT
 
-- `operation` is the file type: `python`, `javascript`, `json`, `markdown`, or `tools` (introspection).
+- `operation` is the language (`python`, `javascript`, `typescript`, `json`, `markdown`, `yaml`, `toml`, `ahk`), `auto` (detect from extension), or `tools` (introspection).
 - `file_path` must point to an existing file on disk; the active buffer is not linted.
-- The `tools` operation lists available backends (ruff, eslint, JSON validator, markdown checker) so the agent can decide which engine applies.
+- The `tools` operation shows which engine each language uses on this machine (ruff, Biome, markdownlint-cli2, yamllint, or a built-in fallback). `file_path` must be inside the allowed directories.
 - Lint results include `issues` with severity, line, column, and a human-readable message. Convert issues into concrete text_ops edits, then re-lint to verify.
 
 ### DISPLAY_OPS CONTRACT

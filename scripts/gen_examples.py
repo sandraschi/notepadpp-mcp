@@ -254,27 +254,27 @@ new = [
         "expected_output": "Ruff issues reported",
     },
     {
-        "title": "Lint JavaScript With ESLint",
-        "description": "Direct ESLint tool call",
-        "user_input": "eslint this file",
-        "tool_call": "lint_javascript_file",
-        "parameters": {"file_path": "D:/projects/main.js"},
-        "expected_output": "ESLint JSON output",
+        "title": "Lint JavaScript With Biome",
+        "description": "Biome via linting_ops",
+        "user_input": "lint this JS file",
+        "tool_call": "linting_ops",
+        "parameters": {"operation": "javascript", "file_path": "D:/projects/main.js"},
+        "expected_output": "Biome issues reported",
     },
     {
         "title": "Validate JSON Direct",
-        "description": "Direct JSON validation tool call",
+        "description": "Strict JSON parse via linting_ops",
         "user_input": "validate package.json",
-        "tool_call": "lint_json_file",
-        "parameters": {"file_path": "D:/projects/package.json"},
+        "tool_call": "linting_ops",
+        "parameters": {"operation": "json", "file_path": "D:/projects/package.json"},
         "expected_output": "JSON validation result",
     },
     {
         "title": "Check Markdown Direct",
-        "description": "Direct markdown check tool call",
+        "description": "markdownlint-cli2 via linting_ops",
         "user_input": "check this doc",
-        "tool_call": "lint_markdown_file",
-        "parameters": {"file_path": "D:/projects/CHANGELOG.md"},
+        "tool_call": "linting_ops",
+        "parameters": {"operation": "markdown", "file_path": "D:/projects/CHANGELOG.md"},
         "expected_output": "Markdown issues reported",
     },
     # display_ops
@@ -546,4 +546,4 @@ for e in new:
 
 data["examples"] = merged
 base.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-print(f"examples: {len(existing)} -> {len(merged)}")
+print(f"examples: {len(existing)} -> {len(merged)}")  # noqa: T201
