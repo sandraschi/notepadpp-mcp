@@ -16,6 +16,9 @@ from typing import Annotated, Any, Literal
 from fastmcp import FastMCP
 from pydantic import Field
 
+from ..path_guard import ENV_VAR as ALLOWED_DIRS_ENV
+from ..path_guard import check_path, is_allowed
+
 # Windows-specific imports
 try:
     import win32api
@@ -67,7 +70,11 @@ class FileOperationsTool:
             file_path: Annotated[
                 str | None,
                 Field(
-                    description="Absolute path (required for open/save_as/reload_from_disk; the disk file for diff_buffer)."
+                    description=(
+                        "Absolute path (required for open/save_as/reload_from_disk; the disk file for diff_buffer; "
+                        "the directory for find_in_files). Must be inside the allowed directories "
+                        f"({ALLOWED_DIRS_ENV}, default: the user's Documents folder)."
+                    )
                 ),
             ] = None,
             backup: Annotated[bool, Field(description="Create a timestamped .bak before save (default True).")] = True,
@@ -93,7 +100,10 @@ class FileOperationsTool:
 
             PORTMANTEAU PATTERN RATIONALE: Consolidates file lifecycle + analysis into one tool (see TOOL_DESIGN_STANDARDS.md §1).
 
-            Safety: `save` backs up the on-disk file before persisting (backup=true by default);
+            Safety: every file_path (open, save_as, reload_from_disk, find_in_files, diff_buffer) must
+            resolve inside the allowed directories (NOTEPADPP_MCP_ALLOWED_DIRS, default ~/Documents);
+            paths outside them are refused with error_code PATH_NOT_ALLOWED.
+            `save` backs up the on-disk file before persisting (backup=true by default);
             `save_as` refuses to overwrite an existing path unless overwrite=true;
             `reload_from_disk` refuses to discard unsaved changes unless force=true.
             For generation tasks, create a fresh tab with `new` before writing content.
@@ -118,7 +128,7 @@ class FileOperationsTool:
             file_ops(operation="save_as", file_path="C:/tmp/poem.txt")
             file_ops(operation="is_dirty")
             file_ops(operation="reload_from_disk", file_path="C:/tmp/readme.txt", force=True)
-            file_ops(operation="find_in_files", search="TODO", directory="C:/tmp", glob_filter="*.py")
+            file_ops(operation="find_in_files", search="TODO", file_path="C:/tmp", glob_filter="*.py")
             file_ops(operation="diff_buffer", file_path="C:/tmp/readme.txt")
 
             Notes:
@@ -172,7 +182,9 @@ class FileOperationsTool:
                         }
 
                     # Convert to absolute path
-                    abs_path = os.path.abspath(file_path)
+                    abs_path, _denied = check_path(file_path, operation)
+                    if _denied:
+                        return _denied
 
                     if not os.path.exists(abs_path):
                         return {
@@ -449,7 +461,9 @@ class FileOperationsTool:
                             "summary": "save_as requires a target path",
                             "recovery_options": ["Provide file_path to write the buffer to"],
                         }
-                    abs_path = os.path.abspath(file_path)
+                    abs_path, _denied = check_path(file_path, operation)
+                    if _denied:
+                        return _denied
                     parent = os.path.dirname(abs_path)
                     if not os.path.isdir(parent):
                         return {
@@ -501,7 +515,9 @@ class FileOperationsTool:
                             "summary": "reload_from_disk requires the file path to reload",
                             "recovery_options": ["Provide file_path of the file to reload"],
                         }
-                    abs_path = os.path.abspath(file_path)
+                    abs_path, _denied = check_path(file_path, operation)
+                    if _denied:
+                        return _denied
                     if not os.path.exists(abs_path):
                         return {
                             "success": False,
@@ -561,7 +577,9 @@ class FileOperationsTool:
                             "summary": "find_in_files requires a search pattern and a directory",
                             "recovery_options": ["Provide search (regex) and file_path (directory)"],
                         }
-                    root = os.path.abspath(file_path)
+                    root, _denied = check_path(file_path, operation)
+                    if _denied:
+                        return _denied
                     if not os.path.isdir(root):
                         return {
                             "success": False,
@@ -584,6 +602,9 @@ class FileOperationsTool:
                     total_files = 0
                     for p in Path(root).rglob(glob_filter):
                         if not p.is_file():
+                            continue
+                        # Re-check every match: glob patterns and links must not escape the allowed dirs
+                        if not is_allowed(p):
                             continue
                         total_files += 1
                         try:
@@ -630,7 +651,9 @@ class FileOperationsTool:
                             "summary": "diff_buffer requires the disk file path to compare against",
                             "recovery_options": ["Provide file_path of the file on disk"],
                         }
-                    abs_path = os.path.abspath(file_path)
+                    abs_path, _denied = check_path(file_path, operation)
+                    if _denied:
+                        return _denied
                     if not os.path.exists(abs_path):
                         return {
                             "success": False,

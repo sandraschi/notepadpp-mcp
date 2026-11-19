@@ -143,6 +143,15 @@ The assistant calls MCP tools by name; you do not run these in PowerShell. Examp
 
 Also: **`suggest_notepad_plan`**, **`agentic_notepad_workflow`** (orchestration), depending on build.
 
+### Allowed directories (file access confinement)
+
+Every path passed to `file_ops` (`open`, `save_as`, `reload_from_disk`, `find_in_files`, `diff_buffer`), `linting_ops` / the `lint_*` tools and the web bridge's `/api/file/stats` must resolve **inside an allowed directory**. Paths outside it (including `..` traversal, symlinks/junctions pointing out, UNC paths) are refused with `error_code: PATH_NOT_ALLOWED`.
+
+- **`NOTEPADPP_MCP_ALLOWED_DIRS`**: absolute directories separated by `;`, e.g. `C:\Users\me\Documents;D:\Dev\repos`.
+- **Unset**: defaults to your `Documents` folder. **Set but empty**: all path-based file operations are refused.
+
+Set it in the `env` block of your MCP client config (e.g. Claude Desktop) and restart the server. This protects against prompt-injected content steering the agent into reading or writing files elsewhere on the machine.
+
 ### Session snapshots (`session_ops`)
 
 - **save**  Copies Notepad++s live **`session.xml`** (typically `%APPDATA%\Notepad++\session.xml`), which lists **all open buffers**, into a named file under **`%APPDATA%\Notepad++\notepadpp-mcp-sessions\`**. Format matches what Notepad++ uses for **Load Session** / **`-openSession`**. If the live file is missing or lists no files, the server falls back to a **minimal session** built from the **active tab** path when that path exists on disk.

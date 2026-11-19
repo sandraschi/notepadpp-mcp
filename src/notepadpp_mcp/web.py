@@ -25,6 +25,7 @@ from .editor_bridge import (
     file_stats_for_path,
 )
 from .fleet import probe_fleet
+from .path_guard import resolve_allowed
 from .plugin_catalog import enrich_installed_plugins_disk
 from .tools.controller import NotepadPPController
 
@@ -324,9 +325,12 @@ def setup_webapp(
         path: str = Query(..., min_length=1, description="Absolute or resolvable file path"),
         user: str = Depends(authenticate),
     ) -> dict[str, Any]:
-        """Filesystem stats for an arbitrary path (size, mtime, line count when small enough)."""
+        """Filesystem stats for a path inside the allowed directories (size, mtime, line count when small enough)."""
         _ = user
-        return {"success": True, "stats": file_stats_for_path(path)}
+        resolved = resolve_allowed(path)
+        if resolved is None:
+            raise HTTPException(status_code=403, detail="Path is outside the allowed directories")
+        return {"success": True, "stats": file_stats_for_path(resolved)}
 
     @app.post("/api/mcp/invoke")
     async def mcp_tool_invoke(

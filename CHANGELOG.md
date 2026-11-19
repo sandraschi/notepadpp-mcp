@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.2] - 2026-11-19 (security)
+
+### Security
+- **Path confinement for tool-supplied paths (High).** `file_ops` `save_as`, `open`,
+  `reload_from_disk`, `find_in_files` and `diff_buffer`, the `linting_ops` / `lint_*`
+  tools and the web bridge `/api/file/stats` accepted any path (only `os.path.abspath`),
+  allowing arbitrary file write (-> code execution) and arbitrary file read, reachable
+  via prompt injection. All such paths must now resolve (realpath, symlinks followed,
+  case-insensitive) inside `NOTEPADPP_MCP_ALLOWED_DIRS` (default: `~/Documents`);
+  `find_in_files` also re-checks every matched file so glob patterns cannot escape.
+  Reported by Ameen (@ameen191).
+- SECURITY.md: reporting now goes through GitHub private vulnerability reporting
+  (the previous contact address was unreachable).
+
 ## [Unreleased] - 2026-10-09 (assfix: MCPB NONSPEC, ruff hardening, onboarding, GH triage)
 
 ### Fixed

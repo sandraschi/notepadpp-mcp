@@ -15,6 +15,8 @@ from typing import Annotated, Any, Literal
 from fastmcp import FastMCP
 from pydantic import Field
 
+from ..path_guard import check_path
+
 # Windows-specific imports
 try:
     import win32api
@@ -208,7 +210,9 @@ class LintingOperationsTool:
                 }
 
             # Convert to absolute path
-            abs_path = os.path.abspath(file_path)
+            abs_path, _denied = check_path(file_path, operation)
+            if _denied:
+                return _denied
 
             if not os.path.exists(abs_path):
                 return {
@@ -442,7 +446,9 @@ class LintingOperationsTool:
             try:
                 await self.controller.ensure_notepadpp_running()
 
-                abs_path = os.path.abspath(file_path)
+                abs_path, _denied = check_path(file_path, "javascript")
+                if _denied:
+                    return _denied
 
                 if not os.path.exists(abs_path):
                     return {"success": False, "error": f"File not found: {abs_path}"}
@@ -584,7 +590,9 @@ class LintingOperationsTool:
             try:
                 await self.controller.ensure_notepadpp_running()
 
-                abs_path = os.path.abspath(file_path)
+                abs_path, _denied = check_path(file_path, "json")
+                if _denied:
+                    return _denied
 
                 if not os.path.exists(abs_path):
                     return {"success": False, "error": f"File not found: {abs_path}"}
@@ -674,7 +682,9 @@ class LintingOperationsTool:
             try:
                 await self.controller.ensure_notepadpp_running()
 
-                abs_path = os.path.abspath(file_path)
+                abs_path, _denied = check_path(file_path, "markdown")
+                if _denied:
+                    return _denied
 
                 if not os.path.exists(abs_path):
                     return {"success": False, "error": f"File not found: {abs_path}"}
