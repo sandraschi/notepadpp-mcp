@@ -1,5 +1,5 @@
 """
-Notepad++ MCP Server - FastMCP 3.1
+Notepad++ MCP Server - FastMCP 3.4
 
 - Portmanteau tools (file_ops, text_ops, …), sampling (Ollama-compatible HTTP or client LLM),
   prompts, skill:// resources, and agentic_notepad_workflow (SEP-1577 sample_step).
@@ -24,6 +24,7 @@ from .fleet import probe_fleet
 from .sampling import NotepadSamplingHandler
 from .tools.agentic_notepad_workflow import register_agentic_notepad_workflow
 from .tools.automation_operations import AutomationOperationsTool
+from .tools.compare_operations import CompareOperationsTool
 from .tools.display_operations import DisplayOperationsTool
 
 # Tool imports from modular subpackage
@@ -65,10 +66,10 @@ sampling_handler = NotepadSamplingHandler()
 
 mcp = FastMCP(
     "Notepad++ MCP Server",
-    version="0.2.1",
-    instructions="""Notepad++ MCP (Windows): FastMCP 3.1 portmanteau tools (AGENT_PROTOCOLS / TOOL_DESIGN_STANDARDS).
+    version="0.4.0",
+    instructions="""Notepad++ MCP (Windows): FastMCP 3.4 portmanteau tools (AGENT_PROTOCOLS / TOOL_DESIGN_STANDARDS).
 
-Primary tools: file_ops, text_ops, tab_ops, session_ops, linting_ops, display_ops, plugin_ops, status_ops.
+Primary tools: file_ops, text_ops, tab_ops, session_ops, linting_ops, display_ops, plugin_ops, compare_ops, status_ops.
 Meta: agentic_notepad_workflow (sampling + tools), suggest_notepad_plan (sampling).
 
 Sampling: set NOTEPADPP_SAMPLING_BASE_URL (default http://127.0.0.1:11434/v1) and NOTEPADPP_SAMPLING_MODEL for server-side Ollama,
@@ -118,6 +119,7 @@ session_tool = SessionOperationsTool(mcp, controller)
 linting_tool = LintingOperationsTool(mcp, controller)
 display_tool = DisplayOperationsTool(mcp, controller)
 plugin_tool = PluginOperationsTool(mcp, controller)
+compare_tool = CompareOperationsTool(mcp, controller)
 automation_tool = AutomationOperationsTool(mcp, controller)
 
 # Register all tools
@@ -129,18 +131,19 @@ session_tool.register_tools()
 linting_tool.register_tools()
 display_tool.register_tools()
 plugin_tool.register_tools()
+compare_tool.register_tools()
 automation_tool.register_tools()
 
 
-# -- Resources (FastMCP 3.1) --
+# -- Resources (FastMCP 3.4) --
 
 
 @mcp.resource("resource://notepadpp-mcp/capabilities")
 def resource_capabilities() -> str:
     """Server capabilities: tools, sampling, prompts, skills."""
     return (
-        "Notepad++ MCP 0.2.1 (FastMCP 3.1)\n"
-        "- Tools: file_ops, text_ops, tab_ops, session_ops, linting_ops, display_ops, plugin_ops, status_ops\n"
+        "Notepad++ MCP 0.4.0 (FastMCP 3.4)\n"
+        "- Tools: file_ops, text_ops, tab_ops, session_ops, linting_ops, display_ops, plugin_ops, compare_ops, status_ops\n"
         "- Meta: agentic_notepad_workflow, suggest_notepad_plan\n"
         "- Sampling: NOTEPADPP_SAMPLING_BASE_URL, NOTEPADPP_SAMPLING_MODEL; optional NOTEPADPP_SAMPLING_USE_CLIENT_LLM=1\n"
         "- Resources: resource://notepadpp-mcp/capabilities; skills under skill://notepadpp-mcp/SKILL.md\n"

@@ -1,6 +1,6 @@
-"""Notepad++ MCP Server package (FastMCP 3.1)."""
+"""Notepad++ MCP Server package (FastMCP 3.4)."""
 
-__version__ = "0.2.0"
+__version__ = "0.4.0"
 __author__ = "Sandra"
 __email__ = "sandra@example.com"
 __description__ = "MCP Server for Notepad++ automation and control"

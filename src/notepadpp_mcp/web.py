@@ -38,6 +38,7 @@ ALLOWED_MCP_INVOKE_TOOLS: frozenset[str] = frozenset(
         "linting_ops",
         "display_ops",
         "plugin_ops",
+        "compare_ops",
         "status_ops",
     }
 )
@@ -263,6 +264,7 @@ def setup_webapp(
         return {
             "ok": True,
             "service": "notepadpp-mcp",
+            "version": getattr(mcp_app, "version", None) or "0.4.0",
             "mcp": getattr(mcp_app, "name", "Notepad++ MCP Server"),
         }
 
@@ -374,6 +376,13 @@ def setup_webapp(
                 "limit": limit,
             },
         )
+        return _tool_result_to_dict(result)
+
+    @app.get("/api/plugins/markdown-lsp")
+    async def plugins_markdown_lsp(user: str = Depends(authenticate)) -> dict[str, Any]:
+        """Marksman binary, NppLspClient DLL, and client config."""
+        _ = user
+        result = await mcp_app.call_tool("plugin_ops", {"operation": "markdown_lsp"})
         return _tool_result_to_dict(result)
 
     @app.get("/api/plugins/installed")

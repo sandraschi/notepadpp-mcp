@@ -299,7 +299,7 @@ class StatusOperationsTool:
                 "summary": "System status check completed",
                 "result": {
                     "editor": editor,
-                    "server_version": "0.2.0",
+                    "server_version": "0.4.0",
                     "timestamp": time.time(),
                 },
                 "next_steps": ["Use health_check for system diagnostics"],

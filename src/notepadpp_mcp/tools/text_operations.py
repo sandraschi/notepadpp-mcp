@@ -107,7 +107,7 @@ class TextOperationsTool:
                 bool, Field(description="Case-sensitive matching for find/replace_all (default False).")
             ] = False,
             regex: Annotated[
-                bool, Field(description="Treat text as a regular expression for replace_all (default False).")
+                bool, Field(description="Treat text as a regular expression for find and replace_all (default False).")
             ] = False,
             edit_ok: Annotated[
                 bool,
@@ -142,7 +142,7 @@ class TextOperationsTool:
 
             Operations:
             - insert: Insert `text` at the caret (requires edit_ok=true when the active buffer is a non-empty named file).
-            - find: Search for `text`; use case_sensitive for matching.
+            - find: Search for `text`. Set regex=true for a regular expression. Each hit includes a 1-based line for goto_line.
             - write: Replace the entire buffer (guarded - see above).
             - replace_all: Replace all occurrences of `text` with `replacement` (regex supported).
             - goto_line: Move the caret to `line` (1-based).
@@ -245,24 +245,33 @@ class TextOperationsTool:
                 elif operation == "find":
                     if not text:
                         return _missing_text(operation)
-                    full, _source = self.controller.get_buffer_text()
-                    flags = 0 if case_sensitive else re.IGNORECASE
-                    matches = [(m.start(), m.end()) for m in re.finditer(re.escape(text), full, flags)]
+                    full, source = self.controller.get_buffer_text()
+                    try:
+                        located = locate_matches(full, text, regex=regex, case_sensitive=case_sensitive)
+                    except re.error as e:
+                        return {
+                            "success": False,
+                            "error": "invalid_regex",
+                            "operation": operation,
+                            "summary": f"Invalid regular expression: {e}",
+                        }
+                    shown = located["matches"]
                     return {
                         "success": True,
                         "operation": operation,
-                        "summary": f"Found {len(matches)} occurrence(s) of '{text}'",
+                        "summary": f"Found {located['count']} occurrence(s) of '{text}'",
                         "result": {
-                            "count": len(matches),
-                            "positions": matches[:50],
-                            "total_matches": len(matches),
-                            "source": _source,
+                            "count": located["count"],
+                            "matches": shown,
+                            "positions": [(m["start"], m["end"]) for m in shown],
+                            "total_matches": located["count"],
+                            "source": source,
                         },
                         "next_steps": [
-                            "Use text_ops goto_line to jump to a match",
+                            "Use text_ops goto_line with a match line",
                             "Use text_ops replace_all to replace them",
                         ],
-                        "context": {"case_sensitive": case_sensitive, "tab": state},
+                        "context": {"case_sensitive": case_sensitive, "regex": regex, "tab": state},
                     }
 
                 elif operation == "write":
@@ -579,6 +588,38 @@ class TextOperationsTool:
                         "text_length": len(text) if text else 0,
                     },
                 }
+
+
+def locate_matches(
+    full: str,
+    pattern: str,
+    *,
+    regex: bool,
+    case_sensitive: bool,
+    limit: int = 50,
+) -> dict[str, Any]:
+    """Find literal or regex hits. Line numbers are 1-based. At most `limit` hits are returned."""
+    flags = 0 if case_sensitive else re.IGNORECASE
+    compiled = re.compile(pattern if regex else re.escape(pattern), flags)
+    found: list[dict[str, Any]] = []
+    total = 0
+    for match in compiled.finditer(full):
+        total += 1
+        if len(found) >= limit:
+            continue
+        start = match.start()
+        snippet = match.group(0).replace("\r", "").replace("\n", " ")
+        if len(snippet) > 120:
+            snippet = snippet[:117] + "..."
+        found.append(
+            {
+                "start": start,
+                "end": match.end(),
+                "line": full.count("\n", 0, start) + 1,
+                "text": snippet,
+            }
+        )
+    return {"count": total, "matches": found}
 
 
 def _missing_text(operation: str) -> dict[str, Any]:

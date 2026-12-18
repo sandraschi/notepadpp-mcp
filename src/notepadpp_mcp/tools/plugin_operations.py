@@ -16,6 +16,7 @@ from typing import Annotated, Any, Literal
 from fastmcp import FastMCP
 from pydantic import Field
 
+from ..markdown_lsp import ensure_markdown_lsp_config
 from ..plugin_catalog import (
     enrich_installed_plugins_disk,
     get_plugins_list_cached,
@@ -53,9 +54,9 @@ class PluginOperationsTool:
         @self.app.tool()
         async def plugin_ops(
             operation: Annotated[
-                Literal["discover", "install", "list", "execute"],
+                Literal["discover", "install", "list", "execute", "markdown_lsp"],
                 Field(
-                    description="Operation: discover searches the official plugin list, install installs plugin_name, list shows installed plugins, execute runs command on plugin_name."
+                    description="Operation: discover searches the official plugin list, install installs plugin_name, list shows installed plugins, execute runs command on plugin_name, markdown_lsp reports Marksman and writes its NppLspClient config when that file is missing."
                 ),
             ],
             plugin_name: Annotated[
@@ -81,6 +82,7 @@ class PluginOperationsTool:
             - install: Install plugin_name - direct download+extract by default (method='direct'), with DLL verification.
             - list: Installed plugins.
             - execute: Run command on plugin_name.
+            - markdown_lsp: Report Marksman and NppLspClient. Writes the client config when Marksman is installed and the config file is missing. Restart Notepad++ to load the plugin.
 
             ## Return Format
             {"success": bool, "operation": str, "summary": str, "result": {"plugins": [...]}, "error": str | null}
@@ -576,17 +578,32 @@ class PluginOperationsTool:
                         "diagnostic_info": {"exception_type": type(e).__name__},
                     }
 
+            elif operation == "markdown_lsp":
+                data = ensure_markdown_lsp_config()
+                missing = data.get("error") == "marksman_missing"
+                return {
+                    "success": not missing,
+                    "operation": operation,
+                    "summary": "Marksman is not installed" if missing else "Marksman language server status",
+                    "result": data,
+                    "error": "marksman_missing" if missing else None,
+                    "next_steps": [
+                        "Restart Notepad++ so NppLspClient loads",
+                        "Open a Markdown file. The server starts on its own",
+                    ],
+                }
+
             else:
                 return {
                     "success": False,
                     "error": f"Unknown operation: {operation}",
                     "operation": operation,
                     "summary": f"Plugin operation failed - unknown operation '{operation}'",
-                    "recovery_options": ["Use 'discover', 'install', 'list', or 'execute' operations"],
+                    "recovery_options": ["Use 'discover', 'install', 'list', 'execute', or 'markdown_lsp'"],
                     "clarification_options": {
                         "operation": {
                             "description": "What plugin operation would you like to perform?",
-                            "options": ["discover", "install", "list", "execute"],
+                            "options": ["discover", "install", "list", "execute", "markdown_lsp"],
                         }
                     },
                 }
