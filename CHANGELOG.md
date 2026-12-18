@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.0] - 2026-12-18 (Marksman)
+
+### Fixed
+- `text_ops` find always searched for the literal text, so `regex=true` did nothing. Find now honors that flag and returns a 1-based line with each hit.
+- The web Help page still listed the short 2025 operation set. It now matches the tools, and the Plugins page shows Marksman status. `/api/health` includes the server version.
+
+### Added
+- `compare_ops` drives ComparePlus 3.0: dual-pane compare of two files, and first/previous/next/last diff jumps. The web Operations page can call it. `diff_buffer` remains a text unified diff.
+- The dashboard opens with a bridge hero that links into the plugin guide. The Help page lists every installed plugin (menu and first use). The same text is `docs/PLUGINS.md` and the README table.
+
+### Added
+- Markdown language server for the editor: Marksman `2026-02-08` through NppLspClient `0.0.40`.
+  `plugin_ops(operation="markdown_lsp")` reports the binary, the plugin DLL, and the client config.
+  It writes that config when Marksman is installed and the file is missing.
+
+### Changed
+- The running server still introduced itself as 0.2.1 on FastMCP 3.1 (`server.py`, package `__version__` 0.2.0, status `server_version`). It now reports 0.4.0 on FastMCP 3.4, which is the floor already declared in `pyproject.toml`.
+
 ## [0.3.0] - 2026-11-19 (linting refresh)
 
 ### Changed

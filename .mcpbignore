@@ -18,6 +18,11 @@ Cargo.lock
 htmlcov/
 web_sota/
 node_modules/
+native/binaries/
+native/resources/
+native/target/
+*.exe
+reports/
 _llm_test_scripts/
 *.md.bak
 .github/

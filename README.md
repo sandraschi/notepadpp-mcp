@@ -8,8 +8,8 @@
 </p>
 
 
-> 📖 **[Installation Guide](INSTALL.md)** — quick start, manual setup, and troubleshooting
-> **[Onboarding](docs/ONBOARDING.md)** — Notepad++ wrappee required (Windows, N++ 8+); sanity checks + pitfalls
+> 📖 **[Installation Guide](INSTALL.md)** - quick start, manual setup, and troubleshooting
+> **[Onboarding](docs/ONBOARDING.md)** - Notepad++ wrappee required (Windows, N++ 8+); sanity checks + pitfalls
 
 **Claude Desktop one-click:** download `notepadpp-mcp.mcpb` from
 [releases/latest](https://github.com/sandraschi/notepadpp-mcp/releases/latest/download/notepadpp-mcp.mcpb)
@@ -20,11 +20,37 @@ and drag it into Claude Desktop, or run `.\dist\install.ps1` after `just mcpb-pa
 [![Python](https://img.shields.io/badge/python-3.12+-blue.svg)](https://python.org)
 [![FastMCP](https://img.shields.io/badge/FastMCP-3.4.4-green.svg)](https://github.com/jlowin/fastmcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/version-0.2.1-blue.svg)](https://github.com/sandraschi/notepadpp-mcp/releases)
+[![Version](https://img.shields.io/badge/version-0.4.0-blue.svg)](https://github.com/sandraschi/notepadpp-mcp/releases)
 
 MCP server for **Notepad++** on **Windows**. Uses **FastMCP 3.4.4** with portmanteau tools (fewer tools, same coverage), optional **HTTP bridge**, **sampling** (Ollama-compatible HTTP or client LLM), **prompts**, **`skill://` resources**, and **agentic** workflows.
 
 **Editor vs this repo:** Notepad++s own strengths (Scintilla, plugins, macros, sessions, ) are separate from what this MCP exposes. See **[docs/EDITOR_AND_MCP_SCOPE.md](docs/EDITOR_AND_MCP_SCOPE.md)** for a clear split and a fuller editor-side overview.
+
+**Markdown language server:** Marksman `2026-02-08` at `%LOCALAPPDATA%\Marksman\marksman.exe`, driven by NppLspClient `0.0.40`. The client config is `%APPDATA%\Notepad++\plugins\Config\NppLspClient\NppLspClient.toml`. `plugin_ops(operation="markdown_lsp")` reports that install and writes the config when the file is missing. Restart Notepad++ after the plugin DLL lands. Cross-file links need Folder as Workspace, or a `.marksman.toml` in the folder you are reading.
+
+## Installed plugins
+
+Notepad++ colors Rust, TOML, YAML, XML, and JSON by itself. Markdown coloring is the preinstalled user-defined language. The plugins add menus, checks, and language servers. They load on the next start of Notepad++. The Help page in the webapp renders this same guide from [docs/PLUGINS.md](docs/PLUGINS.md).
+
+| Plugin | Open it | What you do |
+|--------|---------|-------------|
+| NppLspClient 0.0.40 | Plugins > NppLspClient | Starts Marksman and rust-analyzer. Both `NppLspClient.toml` and `NppLspClientConfig.toml` list them. |
+| Marksman 2026-02-08 | Automatic on Markdown | Completion, go to definition, wiki links. Binary: `%LOCALAPPDATA%\Marksman\marksman.exe`. |
+| rust-analyzer 1.100.1 | Automatic on Rust | Completion and diagnostics. Open the `Cargo.toml` folder with View > Folder as Workspace. |
+| rustnpp 1.0.2 | Plugins > rustnpp | Cargo build or run. This is not the language server. |
+| Markdown Features 1.0.1 | Plugins > Markdown Features | `Ctrl+Shift+M` renders the file. `Ctrl+Shift+O` opens the outline. |
+| ComparePlus 3.0 | Plugins > ComparePlus | Set as First to Compare, then Compare. Next and Previous jump diffs. |
+| DSpellCheck 1.5 | Plugins > DSpellCheck | Underlines spelling. Download a Hunspell dictionary from its menu on first use. |
+| TomlLint 1.3.0 | Plugins > TomlLint | Lints TOML 1.0 while you type and can align `=`. |
+| File Tools 1.3.1.7 | Plugins > File Tools | Tidy YAML and convert YAML, JSON, and CSV. |
+| XML Tools 3.1.1.13 | Plugins > XML Tools | Check, pretty-print, current path, and XPath. |
+| JSON Tools | Plugins > JSON Tools | Format and query JSON. Ships with Notepad++. |
+| Explorer 1.9.9 | Plugins > Explorer | Folder tree. Double-click to open. Folder as Workspace is a separate View command. |
+| HEX-Editor 0.9.14 | Plugins > HEX-Editor | Current file as bytes. |
+| NppExport, MIME Tools, Converter | Plugins menu | HTML or RTF export, Base64, encoding conversion. These ship with the editor. |
+| Elastic Tabstops | Plugins > Elastic Tabstops | Aligns tab columns. Already in the user plugin folder. |
+
+`compare_ops` drives ComparePlus. Both file paths have to sit inside `NOTEPADPP_MCP_ALLOWED_DIRS`. `diff_buffer` stays a text unified diff. Keystrokes and the first click for each plugin are written out in [docs/PLUGINS.md](docs/PLUGINS.md).
 
 ---
 
@@ -200,7 +226,8 @@ Optional. Set env vars as documented in the server / `NotepadSamplingHandler`, f
 | **session_ops** | Save / load / list workspace sessions |
 | **linting_ops** | Python, JS/TS, JSON, Markdown, YAML, TOML, AutoHotkey (ruff, Biome, markdownlint-cli2, yamllint; built-in fallbacks) - see *Linting* below |
 | **display_ops** | Invisible text / display glitches |
-| **plugin_ops** | Discover / install / list / execute plugins |
+| **plugin_ops** | Discover / install / list / execute plugins, plus `markdown_lsp` |
+| **compare_ops** | ComparePlus dual pane: compare, next, previous, first, last, clear |
 
 Responses use a consistent dict shape: `success`, `message` or `summary`, plus `error` / `recovery_options` where relevant.
 
@@ -208,6 +235,7 @@ Responses use a consistent dict shape: `success`, `message` or `summary`, plus `
 
 ## Documentation in repo
 
+- `docs/PLUGINS.md`  **Installed plugins**: menu, keystrokes, and what each plugin is for. The web Help page renders this file.
 - `docs/EDITOR_AND_MCP_SCOPE.md`  **Notepad++ (editor) vs this server**: strengths of the editor, boundaries of the MCP bridge
 - `docs/NOTEPADPP_MACROS.md`  **Macros** (what people use them for, `shortcuts.xml`, curated-set / future tool ideas)
 - `src/notepadpp_mcp/docs/`  API notes, examples, PRD where present
