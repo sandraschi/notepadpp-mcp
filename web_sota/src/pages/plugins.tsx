@@ -1,21 +1,57 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, HardDrive, Puzzle, Search } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  fetchMarkdownLsp,
   fetchPluginsDiscover,
   fetchPluginsInstalled,
   postPluginInstall,
 } from "@/lib/api";
 
+function flag(ok: boolean): string {
+  return ok ? "present" : "missing";
+}
+
+function MarkdownLspStatus({ data }: { data: Record<string, unknown> }) {
+  const result =
+    data.result && typeof data.result === "object"
+      ? (data.result as Record<string, unknown>)
+      : data;
+  const marksman = result.marksman_present === true;
+  const client = result.lsp_client_present === true;
+  const config = result.config_present === true;
+  return (
+    <div className="space-y-1">
+      <p>
+        Marksman {String(result.marksman_version ?? "")} {flag(marksman)}
+      </p>
+      <p>
+        NppLspClient {String(result.lsp_client_version ?? "")} {flag(client)}
+      </p>
+      <p>Config {flag(config)}</p>
+      <p className="text-slate-500 text-xs">
+        Restart Notepad++ after the plugin DLL is new. Folder as Workspace makes
+        links across files work.
+      </p>
+    </div>
+  );
+}
+
 export function Plugins() {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [discoverQ, setDiscoverQ] = useState("");
+
+  const markdown = useQuery({
+    queryKey: ["plugins", "markdown-lsp"],
+    queryFn: fetchMarkdownLsp,
+  });
 
   const installed = useQuery({
     queryKey: ["plugins", "installed"],
@@ -82,10 +118,31 @@ export function Plugins() {
           Pick a tab: Installed lists DLLs on disk with catalog descriptions
           when matched; Catalog searches{" "}
           <code className="text-slate-300">pl.x64.json</code>. Install uses{" "}
-          <code className="text-slate-300">plugin_ops</code> (Plugin Admin —
-          manual finish).
+          <code className="text-slate-300">plugin_ops</code> (direct download;
+          Plugin Admin is the fallback).{" "}
+          <Link to="/help" className="text-emerald-400 hover:underline">
+            Help explains each installed plugin
+          </Link>
+          , including the menu and the first thing to click.
         </p>
       </div>
+
+      <Card className="border-slate-800 bg-slate-950/50">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-white text-lg">
+            Markdown language server
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="text-sm text-slate-300">
+          {markdown.isLoading && (
+            <p className="text-slate-400">Checking Marksman…</p>
+          )}
+          {markdown.isError && (
+            <p className="text-red-400">{(markdown.error as Error).message}</p>
+          )}
+          {markdown.data && <MarkdownLspStatus data={markdown.data} />}
+        </CardContent>
+      </Card>
 
       <Card className="border-slate-800 bg-slate-950/50">
         <CardHeader className="pb-2">

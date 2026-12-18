@@ -13,6 +13,7 @@ const TOOL_OPTIONS = [
   "linting_ops",
   "display_ops",
   "plugin_ops",
+  "compare_ops",
   "status_ops",
 ] as const;
 
@@ -23,7 +24,8 @@ const ARG_PRESETS: Record<string, string> = {
   session_ops: `{\n  "operation": "list"\n}`,
   linting_ops: `{\n  "operation": "tools"\n}`,
   display_ops: `{\n  "operation": "theme_status"\n}`,
-  plugin_ops: `{\n  "operation": "discover",\n  "search_term": "xml",\n  "limit": 10\n}`,
+  plugin_ops: `{\n  "operation": "markdown_lsp"\n}`,
+  compare_ops: `{\n  "operation": "status"\n}`,
   status_ops: `{\n  "operation": "health_check"\n}`,
 };
 

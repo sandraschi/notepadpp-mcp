@@ -1,5 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
-import { Activity, Cpu, FileText, MonitorPlay, Wrench } from "lucide-react";
+import {
+  Activity,
+  BookOpen,
+  Braces,
+  Cpu,
+  FileCode,
+  FileText,
+  FolderTree,
+  GitCompare,
+  MonitorPlay,
+  SpellCheck,
+  Wrench,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,6 +21,7 @@ export function Dashboard() {
   const [health, setHealth] = useState<{
     ok?: boolean;
     service?: string;
+    version?: string;
     mcp?: string;
   } | null>(null);
   const [toolCount, setToolCount] = useState<number | null>(null);
@@ -58,25 +71,137 @@ export function Dashboard() {
       ? Number((ed.plugins_on_disk as { count?: number }).count)
       : null;
 
+  const jobs = [
+    {
+      title: "Markdown",
+      text: "Rendered view, outline, and Marksman links",
+      icon: BookOpen,
+    },
+    {
+      title: "Rust",
+      text: "rust-analyzer, plus cargo build and run",
+      icon: FileCode,
+    },
+    {
+      title: "Compare",
+      text: "Dual pane, colors, next and previous diff",
+      icon: GitCompare,
+    },
+    {
+      title: "Spelling",
+      text: "DSpellCheck on prose, comments, and strings",
+      icon: SpellCheck,
+    },
+    {
+      title: "Data files",
+      text: "TOML, YAML, XML, and JSON",
+      icon: Braces,
+    },
+    {
+      title: "Files",
+      text: "Folder tree and a hex view",
+      icon: FolderTree,
+    },
+  ];
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-white">
-            Notepad++ MCP
-          </h2>
-          <p className="text-slate-400">
-            Live bridge on 10815 · Vite UI on 10814 · Editor snapshot every 4s ·{" "}
-            <Link to="/editor" className="text-emerald-400 hover:underline">
-              Editor page
-            </Link>
-            {" · "}
-            <Link to="/help" className="text-emerald-400 hover:underline">
-              Help
-            </Link>
-          </p>
+      <section className="relative overflow-hidden rounded-2xl border border-emerald-400/30 bg-[radial-gradient(ellipse_at_top_left,rgba(16,185,129,0.22),transparent_42%),linear-gradient(155deg,#020617_0%,#0f172a_58%,#022c22_100%)] p-6 shadow-lg shadow-black/40">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-emerald-300/80">
+              Notepad++ bridge
+            </p>
+            <h2 className="mt-2 text-4xl font-semibold tracking-tight text-white">
+              Notepad++ MCP
+            </h2>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-300">
+              The editor stays Notepad++. This page is the live bridge: the open
+              file, the tool count, and the plugins installed on this machine.
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+              <span className="rounded-full border border-emerald-300/40 bg-emerald-400/10 px-3 py-1 font-medium text-emerald-100">
+                {health?.version ? `v${health.version}` : "version pending"}
+              </span>
+              <span className="rounded-full border border-slate-600 bg-slate-950/50 px-3 py-1 text-slate-300">
+                API 10815
+              </span>
+              <span className="rounded-full border border-slate-600 bg-slate-950/50 px-3 py-1 text-slate-300">
+                UI 10814
+              </span>
+              <Link
+                to="/editor"
+                className="rounded-full border border-slate-600 px-3 py-1 text-emerald-300 hover:border-emerald-400/50"
+              >
+                Editor
+              </Link>
+              <Link
+                to="/help"
+                className="rounded-full border border-emerald-400/40 bg-emerald-400/10 px-3 py-1 text-emerald-100 hover:bg-emerald-400/20"
+              >
+                Plugin guide
+              </Link>
+            </div>
+          </div>
+          <div className="grid w-full grid-cols-3 gap-2 lg:max-w-md">
+            <div className="rounded-xl border border-white/10 bg-slate-950/50 px-3 py-3">
+              <p className="text-[10px] uppercase tracking-wider text-slate-500">
+                Bridge
+              </p>
+              <p
+                className={
+                  health?.ok
+                    ? "mt-1 text-lg font-semibold text-emerald-300"
+                    : "mt-1 text-lg font-semibold text-amber-300"
+                }
+              >
+                {health == null ? "..." : health.ok ? "Up" : "Down"}
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-slate-950/50 px-3 py-3">
+              <p className="text-[10px] uppercase tracking-wider text-slate-500">
+                Editor
+              </p>
+              <p
+                className={
+                  connected
+                    ? "mt-1 text-lg font-semibold text-emerald-300"
+                    : "mt-1 text-lg font-semibold text-amber-300"
+                }
+              >
+                {editor.isLoading ? "..." : connected ? "Live" : "Waiting"}
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-slate-950/50 px-3 py-3">
+              <p className="text-[10px] uppercase tracking-wider text-slate-500">
+                Plugins
+              </p>
+              <p className="mt-1 text-lg font-semibold text-white">
+                {pluginCount != null ? pluginCount : "..."}
+              </p>
+            </div>
+          </div>
         </div>
-      </div>
+        <div className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {jobs.map((job) => (
+            <Link
+              key={job.title}
+              to="/help"
+              className="group flex items-start gap-3 rounded-xl border border-white/10 bg-slate-950/40 px-3 py-3 hover:border-emerald-400/40 hover:bg-slate-950/70"
+            >
+              <job.icon className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+              <span>
+                <span className="block text-sm font-medium text-white">
+                  {job.title}
+                </span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-slate-400 group-hover:text-slate-300">
+                  {job.text}
+                </span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       {health?.ok !== true && (
         <Link
@@ -84,8 +209,8 @@ export function Dashboard() {
           data-testid="onboarding-cue"
           className="block rounded-lg bg-red-600 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-red-500"
         >
-          Notepad++ bridge not connected — complete onboarding (install
-          Notepad++ 8+, start the backend) to go live
+          Notepad++ bridge not connected. Complete onboarding (install Notepad++
+          8+, start the backend) to go live
         </Link>
       )}
 
@@ -130,7 +255,7 @@ export function Dashboard() {
                     PID
                   </p>
                   <p className="text-slate-100 font-mono">
-                    {ed.pid != null ? String(ed.pid) : "—"}
+                    {ed.pid != null ? String(ed.pid) : "-"}
                   </p>
                 </div>
                 <div>
@@ -146,7 +271,7 @@ export function Dashboard() {
                     Plugins (DLLs on disk)
                   </p>
                   <p className="text-slate-100">
-                    {pluginCount != null ? pluginCount : "—"}
+                    {pluginCount != null ? pluginCount : "-"}
                   </p>
                 </div>
               </div>
@@ -155,7 +280,7 @@ export function Dashboard() {
                   Window title
                 </p>
                 <p className="text-slate-200 font-mono text-sm break-all">
-                  {String(ed.window_title ?? "—")}
+                  {String(ed.window_title ?? "-")}
                 </p>
               </div>
               <div>
@@ -163,7 +288,7 @@ export function Dashboard() {
                   Active file (from title)
                 </p>
                 <p className="text-slate-100 text-sm break-all">
-                  {String(ed.active_file_hint ?? "—")}
+                  {String(ed.active_file_hint ?? "-")}
                 </p>
               </div>
               <div>
@@ -172,7 +297,7 @@ export function Dashboard() {
                 </p>
                 <p className="text-slate-100 text-sm break-all">
                   {String(
-                    ed.active_file_display_name ?? ed.active_file_hint ?? "—",
+                    ed.active_file_display_name ?? ed.active_file_hint ?? "-",
                   )}
                 </p>
               </div>
@@ -181,7 +306,7 @@ export function Dashboard() {
                   Resolved path (disk)
                 </p>
                 <p className="text-emerald-400/90 font-mono text-xs break-all">
-                  {ed.resolved_path != null ? String(ed.resolved_path) : "—"}
+                  {ed.resolved_path != null ? String(ed.resolved_path) : "-"}
                 </p>
               </div>
               {ed.file_stats &&
@@ -198,7 +323,7 @@ export function Dashboard() {
                           {"size_bytes" in ed.file_stats &&
                           ed.file_stats.size_bytes != null
                             ? String(ed.file_stats.size_bytes)
-                            : "—"}{" "}
+                            : "-"}{" "}
                           bytes
                         </p>
                       </div>
@@ -210,7 +335,7 @@ export function Dashboard() {
                             ? String(ed.file_stats.line_count)
                             : String(
                                 (ed.file_stats as { line_count_note?: string })
-                                  .line_count_note ?? "—",
+                                  .line_count_note ?? "-",
                               )}
                         </p>
                       </div>
@@ -221,7 +346,7 @@ export function Dashboard() {
                         <p className="text-slate-100 font-mono">
                           {String(
                             (ed.file_stats as { extension?: string })
-                              .extension ?? "—",
+                              .extension ?? "-",
                           )}
                         </p>
                       </div>
@@ -232,7 +357,7 @@ export function Dashboard() {
                         <p className="text-slate-100 font-mono text-xs break-all">
                           {String(
                             (ed.file_stats as { modified_utc?: string })
-                              .modified_utc ?? "—",
+                              .modified_utc ?? "-",
                           )}
                         </p>
                       </div>
@@ -244,7 +369,7 @@ export function Dashboard() {
                   Executable
                 </p>
                 <p className="text-slate-400 font-mono text-xs break-all">
-                  {String(ed.executable ?? "—")}
+                  {String(ed.executable ?? "-")}
                 </p>
               </div>
               {ed.tab_ops && typeof ed.tab_ops === "object" && (
@@ -272,7 +397,7 @@ export function Dashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-white">
-              {toolCount ?? "—"}
+              {toolCount ?? "-"}
             </div>
             <p className="text-xs text-slate-400">from GET /api/tools</p>
           </CardContent>
@@ -302,7 +427,7 @@ export function Dashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-white truncate">
-              {health?.service ?? "—"}
+              {health?.service ?? "-"}
             </div>
             <p className="text-xs text-slate-400 truncate">
               {health?.mcp ?? ""}
@@ -319,7 +444,7 @@ export function Dashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-white">
-              {statusUser ?? "—"}
+              {statusUser ?? "-"}
             </div>
             <p className="text-xs text-slate-400">
               GET /api/status (Basic auth)
@@ -328,20 +453,18 @@ export function Dashboard() {
         </Card>
       </div>
 
-      <Card className="border-slate-800 bg-slate-950/50">
-        <CardHeader>
-          <CardTitle className="text-white">Bridge snapshot</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <pre className="font-mono text-xs p-4 overflow-x-auto border border-slate-800 rounded-md bg-slate-900/50 text-slate-300 whitespace-pre-wrap">
-            {JSON.stringify(
-              { health, toolCount, statusUser, editor: ed ?? editor.error },
-              null,
-              2,
-            )}
-          </pre>
-        </CardContent>
-      </Card>
+      <details className="rounded-xl border border-slate-800 bg-slate-950/40 px-4 py-3">
+        <summary className="cursor-pointer text-sm text-slate-300">
+          Bridge snapshot
+        </summary>
+        <pre className="mt-3 font-mono text-xs p-4 overflow-x-auto border border-slate-800 rounded-md bg-slate-900/50 text-slate-300 whitespace-pre-wrap">
+          {JSON.stringify(
+            { health, toolCount, statusUser, editor: ed ?? editor.error },
+            null,
+            2,
+          )}
+        </pre>
+      </details>
     </div>
   );
 }

@@ -7,6 +7,59 @@ import { fetchDocsOverview, fetchHttpRoutes, fetchMcpMeta } from "@/lib/api";
 
 type Section = { id: string; title: string; body_md: string };
 type RestEp = { method: string; path: string; auth: boolean; summary: string };
+type GuideEntry = {
+  group: string;
+  name: string;
+  version: string;
+  menu: string;
+  use: string;
+};
+
+const markdownClass =
+  "markdown-help text-sm text-slate-300 [&_h1]:text-white [&_h1]:text-xl [&_h1]:font-semibold [&_h1]:mb-3 [&_h2]:text-emerald-200 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:mt-6 [&_h2]:mb-2 [&_h3]:text-white [&_h3]:text-sm [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-1 [&_p]:leading-relaxed [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1 [&_table]:w-full [&_th]:text-left [&_th]:border [&_td]:border [&_th]:border-slate-700 [&_td]:border-slate-700 [&_th]:p-2 [&_td]:p-2 [&_code]:text-emerald-300 [&_code]:bg-slate-900 [&_code]:px-1 [&_code]:rounded [&_strong]:text-slate-100";
+
+function PluginGuide({ rows }: { rows: GuideEntry[] }) {
+  const groups: string[] = [];
+  for (const row of rows) {
+    if (!groups.includes(row.group)) groups.push(row.group);
+  }
+  return (
+    <div className="space-y-6">
+      {groups.map((group) => (
+        <div key={group}>
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300/80">
+            {group}
+          </h3>
+          <div className="grid gap-3 md:grid-cols-2">
+            {rows
+              .filter((row) => row.group === group)
+              .map((row) => (
+                <Card
+                  key={row.name}
+                  className="border-slate-800 bg-slate-950/70"
+                >
+                  <CardHeader className="pb-2">
+                    <CardTitle className="flex flex-wrap items-baseline justify-between gap-2 text-base text-white">
+                      <span>{row.name}</span>
+                      <span className="font-mono text-xs font-normal text-emerald-300/90">
+                        {row.version}
+                      </span>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2 text-sm">
+                    <p className="font-mono text-xs text-amber-200/80">
+                      {row.menu}
+                    </p>
+                    <p className="leading-relaxed text-slate-300">{row.use}</p>
+                  </CardContent>
+                </Card>
+              ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function Help() {
   const docs = useQuery({
@@ -21,19 +74,22 @@ export function Help() {
 
   const manifest = docs.data as Record<string, unknown> | undefined;
   const sections = (manifest?.sections as Section[] | undefined) ?? [];
+  const topicSections = sections.filter(
+    (sec) => sec.id !== "installed_plugins",
+  );
+  const installed = sections.find((sec) => sec.id === "installed_plugins");
+  const guide = (manifest?.plugin_guide as GuideEntry[] | undefined) ?? [];
   const restTable = (manifest?.rest_endpoints as RestEp[] | undefined) ?? [];
 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-white">
-          Help &amp; reference
-        </h2>
-        <p className="text-slate-400 text-sm mt-1">
-          Pulled from the Python bridge:{" "}
-          <code className="text-slate-300">/api/docs/overview</code>,{" "}
-          <code className="text-slate-300">/api/mcp/meta</code>,{" "}
-          <code className="text-slate-300">/api/http/routes</code>.
+        <h2 className="text-2xl font-bold tracking-tight text-white">Help</h2>
+        <p className="text-slate-400 text-sm mt-1 max-w-3xl">
+          Installed plugins first: what each one does and where its menu is. The
+          same guide is <code className="text-slate-300">docs/PLUGINS.md</code>.
+          Topics, the REST table, and the live route list stay on the other
+          tabs.
         </p>
       </div>
 
@@ -56,13 +112,13 @@ export function Help() {
               <p className="text-slate-300">
                 <span className="text-slate-500">Name:</span>{" "}
                 <span className="text-white font-medium">
-                  {String(meta.data.name ?? "—")}
+                  {String(meta.data.name ?? "-")}
                 </span>
               </p>
               <p className="text-slate-300">
                 <span className="text-slate-500">Registered tools:</span>{" "}
                 <span className="text-emerald-400">
-                  {String(meta.data.tool_count ?? "—")}
+                  {String(meta.data.tool_count ?? "-")}
                 </span>
               </p>
               {typeof meta.data.instructions_preview === "string" && (
@@ -80,13 +136,19 @@ export function Help() {
         </CardContent>
       </Card>
 
-      <Tabs defaultValue="topics" className="w-full">
+      <Tabs defaultValue="installed" className="w-full">
         <TabsList className="bg-slate-900 border border-slate-800 flex flex-wrap h-auto gap-1 p-1">
+          <TabsTrigger
+            value="installed"
+            className="data-[state=active]:bg-slate-800"
+          >
+            <BookOpen className="h-4 w-4 mr-1 inline" />
+            Installed plugins
+          </TabsTrigger>
           <TabsTrigger
             value="topics"
             className="data-[state=active]:bg-slate-800"
           >
-            <BookOpen className="h-4 w-4 mr-1 inline" />
             Topics
           </TabsTrigger>
           <TabsTrigger
@@ -104,6 +166,28 @@ export function Help() {
           </TabsTrigger>
         </TabsList>
 
+        <TabsContent value="installed" className="mt-4 space-y-4">
+          {docs.isLoading && (
+            <p className="text-slate-400 text-sm">Loading the plugin guide…</p>
+          )}
+          {docs.isError && (
+            <p className="text-red-400 text-sm">
+              {(docs.error as Error).message}
+            </p>
+          )}
+          {guide.length > 0 && <PluginGuide rows={guide} />}
+          {installed && (
+            <Card className="border-slate-800 bg-slate-950/50">
+              <CardHeader>
+                <CardTitle className="text-white text-lg">Full notes</CardTitle>
+              </CardHeader>
+              <CardContent className={markdownClass}>
+                <ReactMarkdown>{installed.body_md}</ReactMarkdown>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
         <TabsContent value="topics" className="mt-4 space-y-4">
           {docs.isLoading && (
             <p className="text-slate-400 text-sm">Loading documentation…</p>
@@ -113,14 +197,14 @@ export function Help() {
               {(docs.error as Error).message}
             </p>
           )}
-          {sections.map((sec) => (
+          {topicSections.map((sec) => (
             <Card key={sec.id} className="border-slate-800 bg-slate-950/50">
               <CardHeader>
                 <CardTitle className="text-white text-lg">
                   {sec.title}
                 </CardTitle>
               </CardHeader>
-              <CardContent className="markdown-help text-sm text-slate-300 [&_h2]:text-white [&_h2]:text-base [&_h2]:font-semibold [&_h2]:mt-4 [&_h2]:mb-2 [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-1 [&_table]:w-full [&_th]:text-left [&_th]:border [&_td]:border [&_th]:border-slate-700 [&_td]:border-slate-700 [&_th]:p-2 [&_td]:p-2 [&_code]:text-emerald-300 [&_code]:bg-slate-900 [&_code]:px-1 [&_code]:rounded">
+              <CardContent className={markdownClass}>
                 <ReactMarkdown>{sec.body_md}</ReactMarkdown>
               </CardContent>
             </Card>

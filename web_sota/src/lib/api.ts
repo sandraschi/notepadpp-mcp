@@ -28,6 +28,7 @@ export async function apiFetch(
 export async function fetchHealth(): Promise<{
   ok?: boolean;
   service?: string;
+  version?: string;
 } | null> {
   try {
     const r = await fetch("/api/health");
@@ -41,6 +42,12 @@ export async function fetchHealth(): Promise<{
 export async function fetchEditor(): Promise<Record<string, unknown>> {
   const r = await apiFetch("/api/editor");
   if (!r.ok) throw new Error("editor snapshot failed");
+  return (await r.json()) as Record<string, unknown>;
+}
+
+export async function fetchMarkdownLsp(): Promise<Record<string, unknown>> {
+  const r = await apiFetch("/api/plugins/markdown-lsp");
+  if (!r.ok) throw new Error("markdown language server status failed");
   return (await r.json()) as Record<string, unknown>;
 }
 
