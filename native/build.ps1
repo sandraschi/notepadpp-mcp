@@ -52,7 +52,9 @@ if (Test-Path $specFile) {
             Write-Host "  Patched fastmcp metadata fallback" -ForegroundColor Yellow
         }
     }
-    uv run pyinstaller "$specFile" --clean --noconfirm
+    $py = Join-Path $Root ".venv\Scripts\python.exe"
+    if (-not (Test-Path $py)) { throw "Project venv python is missing: $py" }
+    & $py -m PyInstaller "$specFile" --clean --noconfirm
     if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed with exit code $LASTEXITCODE" }
     Pop-Location
 } else {
@@ -66,6 +68,44 @@ if (-not (Test-Path $src)) { throw "Backend exe not found at $src - PyInstaller 
 Copy-Item $src "$ResourceDir\${RepoName}-backend.exe" -Force
 Copy-Item $src "$DevDir\${RepoName}-backend-$Triple.exe" -Force
 Write-Host "  Backend exe: $((Get-Item $src).Length / 1MB) MB"
+
+Write-Host "-> sidecar smoke on 127.0.0.1:10815..." -ForegroundColor Yellow
+$listeners = @(Get-NetTCPConnection -LocalPort 10815 -State Listen -ErrorAction SilentlyContinue)
+foreach ($listener in $listeners) {
+    Stop-Process -Id $listener.OwningProcess -Force -ErrorAction SilentlyContinue
+}
+$env:PORT = "10815"
+$env:NOTEPADPP_MCP_TAURI = "1"
+$smoke = Start-Process -FilePath $src -PassThru -WindowStyle Hidden
+$healthy = $false
+$feature = $false
+for ($i = 0; $i -lt 30; $i++) {
+    Start-Sleep -Seconds 2
+    try {
+        $resp = Invoke-WebRequest -Uri "http://127.0.0.1:10815/api/health" -UseBasicParsing
+        if ($resp.StatusCode -eq 200) {
+            $healthy = $true
+            break
+        }
+    } catch {
+        Write-Host "  waiting $($i + 1)"
+    }
+}
+if ($healthy) {
+    try {
+        $docs = Invoke-WebRequest -Uri "http://127.0.0.1:10815/api/docs/overview" -UseBasicParsing
+        if ($docs.StatusCode -eq 200) { $feature = $true }
+    } catch {
+        Write-Host "  feature route failed"
+    }
+}
+if ($smoke -and -not $smoke.HasExited) {
+    Stop-Process -Id $smoke.Id -Force -ErrorAction SilentlyContinue
+}
+if (-not $healthy -or -not $feature) {
+    throw "Frozen sidecar smoke failed (health=$healthy feature=$feature)"
+}
+Write-Host "  sidecar smoke passed" -ForegroundColor Green
 
 $envExample = "$Root\.env.example"
 if (Test-Path $envExample) {

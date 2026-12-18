@@ -39,6 +39,7 @@ hiddenimports = [
     "notepadpp_mcp.app",
     "notepadpp_mcp.main",
     "notepadpp_mcp.tools",
+    "_strptime",
 ]
 
 a = Analysis(

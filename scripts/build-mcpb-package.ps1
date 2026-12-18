@@ -46,7 +46,7 @@ $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $ManifestPath = Join-Path $ProjectRoot "manifest.json"
 $PackageName = "notepadpp-mcp.mcpb"
-$Version = "0.2.1"
+$Version = "0.4.0"
 
 # Colors for output
 function Write-Success { Write-Host "[OK] $args" -ForegroundColor Green }
@@ -73,13 +73,17 @@ if (!(Get-Command mcpb -ErrorAction SilentlyContinue)) {
 $mcpbVersion = mcpb --version
 Write-Success "MCPB CLI found: v$mcpbVersion"
 
-# Check if Python is available
-if (!(Get-Command python -ErrorAction SilentlyContinue)) {
-    Write-Error "Python not found. Please install Python 3.10 or higher"
-    exit 1
+# Check if Python is available. This shell often has the project venv and no PATH python.
+$pythonCmd = Join-Path $ProjectRoot ".venv\Scripts\python.exe"
+if (!(Test-Path $pythonCmd)) {
+    if (!(Get-Command python -ErrorAction SilentlyContinue)) {
+        Write-Error "Python not found. Please install Python 3.10 or higher"
+        exit 1
+    }
+    $pythonCmd = "python"
 }
 
-$pythonVersion = python --version
+$pythonVersion = & $pythonCmd --version
 Write-Success "Python found: $pythonVersion"
 
 # Check if manifest exists
